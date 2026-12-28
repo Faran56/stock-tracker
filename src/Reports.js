@@ -18,7 +18,7 @@ const pct = (n) => `${Number(n || 0).toFixed(1)}%`;
 const DEFAULT_CATEGORY = 'General';
 const today = () => new Date().toISOString().slice(0, 10);
 
-const COLORS = ['#0e7c86', '#2f6690', '#168a5b', '#b26b00', '#d03c52', '#6d5bd0', '#12949f', '#8a98a3'];
+const COLORS = ['var(--brand)', '#7094d2', '#56bc92', '#d3a14d', '#e87d89', '#a78ce3', '#62b6c5', '#9297a5'];
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function monthLabel(m) {
@@ -165,9 +165,9 @@ function generateInsights({ totals, byCustomer, byProduct, saleRows, prevTotals,
 }
 
 const INSIGHT_META = {
-  positive: { color: '#168a5b', bg: 'rgba(22,138,91,0.1)', Icon: CheckCircle2 },
-  warning:  { color: '#d03c52', bg: 'rgba(208,60,82,0.1)', Icon: AlertTriangle },
-  info:     { color: '#0e7c86', bg: 'rgba(14,124,134,0.1)', Icon: Info },
+  positive: { color: 'var(--green)', bg: 'var(--green-dim)', Icon: CheckCircle2 },
+  warning:  { color: 'var(--red)', bg: 'var(--red-dim)', Icon: AlertTriangle },
+  info:     { color: 'var(--accent)', bg: 'var(--accent-dim)', Icon: Info },
 };
 
 export default function Reports({ rows, products: allProducts, itemDefaults, categories }) {
@@ -216,7 +216,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
     [prevSaleRows, products, itemDefaults]
   );
   const hasPrev = selectedMonth !== 'All' && prevSaleRows.length > 0;
-  const margin = totals.revenue > 0 ? (totals.profit / totals.revenue) * 100 : 0;
+  const profitMargin = totals.revenue > 0 ? (totals.profit / totals.revenue) * 100 : 0;
   const profitDelta = hasPrev && prevTotals.profit !== 0
     ? ((totals.profit - prevTotals.profit) / Math.abs(prevTotals.profit)) * 100
     : null;
@@ -282,7 +282,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
 
   async function captureChart(ref) {
     if (!ref.current) return null;
-    const canvas = await html2canvas(ref.current, { backgroundColor: '#ffffff', scale: 2 });
+    const canvas = await html2canvas(ref.current, { backgroundColor: getComputedStyle(ref.current).backgroundColor, scale: 2 });
     return canvas;
   }
 
@@ -306,7 +306,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
         { label: 'Revenue', value: money(totals.revenue), color: [79, 125, 255] },
         { label: 'Cost', value: money(totals.cost), color: [239, 68, 68] },
         { label: 'Profit', value: money(totals.profit), color: [34, 197, 94] },
-        { label: 'Margin', value: pct(margin), color: [245, 158, 11] },
+        { label: 'Margin', value: pct(profitMargin), color: [245, 158, 11] },
       ];
       const boxW = (pageW - margin * 2 - 3 * 6) / 4;
       let bx = margin;
@@ -509,7 +509,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
           <div className="kpi-icon kpi-icon--accent"><TrendingUp size={18} /></div>
           <div>
             <div className="kpi-label">Margin</div>
-            <div className="kpi-value">{margin.toFixed(1)}%</div>
+            <div className="kpi-value">{profitMargin.toFixed(1)}%</div>
           </div>
         </div>
       </div>
@@ -554,14 +554,14 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
           ) : (
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={byCustomer.slice(0, 8)} layout="vertical" margin={{ left: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e3e5ea" horizontal={false} />
-                <XAxis type="number" stroke="#9aa1ac" fontSize={11} />
-                <YAxis type="category" dataKey="name" stroke="#667085" fontSize={11} width={110} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
+                <XAxis type="number" stroke="var(--text-muted)" fontSize={11} />
+                <YAxis type="category" dataKey="name" stroke="var(--text-muted)" fontSize={11} width={110} />
                 <Tooltip
-                  contentStyle={{ background: '#ffffff', border: '1px solid #e3e5ea', borderRadius: 8, fontSize: 12, color: '#111827' }}
+                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--text)' }}
                   formatter={(v) => money(v)}
                 />
-                <Bar dataKey="profit" radius={[0, 4, 4, 0]}>
+                <Bar isAnimationActive={false} dataKey="profit" radius={[0, 4, 4, 0]}>
                   {byCustomer.slice(0, 8).map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                 </Bar>
               </BarChart>
@@ -577,6 +577,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
             <ResponsiveContainer width="100%" height={280}>
               <PieChart>
                 <Pie
+                  isAnimationActive={false}
                   data={byProduct.filter(p => p.profit !== 0)}
                   dataKey="profit"
                   nameKey="name"
@@ -589,7 +590,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
                   {byProduct.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                 </Pie>
                 <Tooltip
-                  contentStyle={{ background: '#ffffff', border: '1px solid #e3e5ea', borderRadius: 8, fontSize: 12, color: '#111827' }}
+                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--text)' }}
                   formatter={(v) => money(v)}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -606,15 +607,15 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
         ) : (
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={monthlyTrend} margin={{ left: 4, right: 12 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e3e5ea" />
-              <XAxis dataKey="label" stroke="#667085" fontSize={11} />
-              <YAxis stroke="#9aa1ac" fontSize={11} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="label" stroke="var(--text-muted)" fontSize={11} />
+              <YAxis stroke="var(--text-muted)" fontSize={11} />
               <Tooltip
-                contentStyle={{ background: '#ffffff', border: '1px solid #e3e5ea', borderRadius: 8, fontSize: 12, color: '#111827' }}
+                contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--text)' }}
                 formatter={(v) => money(v)}
               />
-              <Line type="monotone" dataKey="profit" stroke="#16a34a" strokeWidth={2.5} dot={{ r: 3 }} name="Profit" />
-              <Line type="monotone" dataKey="revenue" stroke="#0e7c86" strokeWidth={1.5} dot={{ r: 2 }} strokeDasharray="4 3" name="Revenue" />
+              <Line isAnimationActive={false} type="monotone" dataKey="profit" stroke="var(--green)" strokeWidth={2.5} dot={{ r: 3 }} name="Profit" />
+              <Line isAnimationActive={false} type="monotone" dataKey="revenue" stroke="var(--brand)" strokeWidth={1.5} dot={{ r: 2 }} strokeDasharray="4 3" name="Revenue" />
             </LineChart>
           </ResponsiveContainer>
         )}
@@ -737,3 +738,4 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
     </div>
   );
 }
+

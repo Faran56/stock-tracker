@@ -8,6 +8,7 @@ import {
   Search, Download, RefreshCw, Edit2, ArrowUp, ArrowDown, ArrowUpDown, FileText,
   Truck as TruckIcon, BarChart3, ListChecks, Tag, SlidersHorizontal, ChevronDown,
   ClipboardList, Database, Settings as SettingsIcon, MoreVertical, Factory, LogOut, Loader2,
+  LayoutDashboard, Palette, PanelLeftClose, PanelLeftOpen, Menu,
 } from 'lucide-react';
 import Reports from './Reports';
 import Items from './Items';
@@ -21,6 +22,9 @@ import {
   DEFAULT_CATEGORY, fmt, localToday, computeStock, buildItemInfo, prettyDate,
 } from './utils';
 import './App.css';
+import './obsidian.css';
+import Dashboard from './Dashboard';
+import Appearance, {useAppearance} from './Appearance';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 const today = localToday;
@@ -171,7 +175,16 @@ export default function App() {
   const [state, setState] = useState(loadState);
   const { products, rows, customers, suppliers, itemDefaults, categories, orders, settings } = state;
 
-  const [activeTab, setActiveTab] = useState('tracker'); // tracker | orders | items | customers | suppliers | reports
+  const [activeTab, setActiveTab] = useState('dashboard'); // dashboard | tracker | orders | items | customers | suppliers | reports
+  const [appearance, updateAppearance] = useAppearance();
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const close = e => { if (e.key === 'Escape') setDrawerOpen(false); };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [drawerOpen]);
 
   const [showAddRow, setShowAddRow]   = useState(false);
   const [showAddProd, setShowAddProd] = useState(false);
@@ -782,7 +795,7 @@ export default function App() {
   if (!authReady) {
     return <div className="login-shell"><Loader2 size={28} className="spin" color="var(--accent)" /></div>;
   }
-  if (!user && !localOnly) return <Login onLocalOnly={() => setLocalOnly(true)} />;
+  if (!user && !localOnly) return <><Login onLocalOnly={() => setLocalOnly(true)} onAppearance={() => setAppearanceOpen(true)} />{appearanceOpen && <Appearance prefs={appearance} update={updateAppearance} onClose={() => setAppearanceOpen(false)} />}</>;
 
   const syncLabel = localOnly ? 'This device only'
     : !sync.online ? 'Offline — saved on this device'
@@ -794,6 +807,7 @@ export default function App() {
 
   const openOrderCount = orders.filter(o => o.status === 'Draft' || o.status === 'Confirmed').length;
   const TABS = [
+    { id: 'dashboard', label: 'Dashboard', short: 'Home', Icon: LayoutDashboard },
     { id: 'tracker', label: 'Tracker', short: 'Tracker', Icon: ListChecks },
     { id: 'orders', label: 'Sales Orders', short: 'Orders', Icon: ClipboardList, count: openOrderCount },
     { id: 'items', label: 'Items', short: 'Items', Icon: Tag },
@@ -807,23 +821,27 @@ export default function App() {
   );
 
   return (
-    <div className="shell">
+    <div className={`shell obsidian-shell ${appearance.compact ? "obsidian-compact" : ""} ${drawerOpen ? "obsidian-drawer-open" : ""}`}>
+      {drawerOpen && <button className="drawer-scrim" aria-label="Close navigation" onClick={() => setDrawerOpen(false)} />} 
       {/* ── sidebar (desktop) / bottom bar (phones) ── */}
-      <aside className="sidebar">
+      <aside className="sidebar" aria-label="Workspace navigation">
         <div className="brand">
           <div className="brand-mark"><Package size={19} /></div>
           <div className="brand-text">
             <div className="brand-name">Stock Tracker</div>
             <div className="brand-sub">{settings.company}</div>
           </div>
+          <button className="rail-collapse icon-btn" title={appearance.compact ? 'Expand navigation':'Collapse navigation'} aria-label={appearance.compact ? 'Expand navigation':'Collapse navigation'} onClick={() => updateAppearance({compact:!appearance.compact})}>{appearance.compact?<PanelLeftOpen size={17}/>:<PanelLeftClose size={17}/>}</button>
+          <button className="rail-close icon-btn" aria-label="Close navigation" onClick={() => setDrawerOpen(false)}><X size={19}/></button>
         </div>
-
+        <div className="rail-label">Workspace</div>
         <nav className="side-nav">
           {TABS.map(({ id, label, short, Icon, count }) => (
             <button
               key={id}
               className={`side-link ${activeTab === id ? 'active' : ''}`}
-              onClick={() => setActiveTab(id)}
+              onClick={() => {setActiveTab(id);setDrawerOpen(false);}}
+              aria-current={activeTab === id ? 'page' : undefined}
               title={label}
             >
               <Icon size={18} />
@@ -846,6 +864,7 @@ export default function App() {
           <label className="side-foot-btn" title="Restore from a backup file">
             <Upload size={16} /> <span>Restore backup</span>{restoreInput}
           </label>
+          <button className="side-foot-btn" onClick={() => {setDrawerOpen(false);setAppearanceOpen(true);}} title="Appearance"><Palette size={16}/> <span>Appearance</span></button>
           <button className="side-foot-btn" onClick={openSettings} title="Company name and VAT">
             <SettingsIcon size={16} /> <span>Settings</span>
           </button>
@@ -862,9 +881,12 @@ export default function App() {
         {/* ── top bar (phones only) ── */}
         <header className="topbar">
           <div className="topbar-brand">
-            <div className="brand-mark"><Package size={17} /></div>
-            <span>{TABS.find(t => t.id === activeTab)?.label}</span>
+            <button className="topbar-btn mobile-nav" aria-label="Open navigation" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu size={20}/></button>
+            <div className="topbar-title"><small>Stock Tracker</small><span>{TABS.find(t => t.id === activeTab)?.label}</span></div>
           </div>
+          <div className="topbar-tools">
+            <div className={`sync-chip topbar-sync sync-${syncClass}`} title={sync.message || syncLabel}><i/><span>{syncLabel}</span></div>
+            <button className="topbar-btn" onClick={() => setAppearanceOpen(true)} aria-label="Appearance" title="Appearance"><Palette size={18}/></button>
           <div className="menu-wrap">
             <button className="topbar-btn" onClick={() => setDataMenuOpen(o => !o)} aria-label="Data and settings">
               <MoreVertical size={20} />{backupStale && <i className="dot-warn" />}
@@ -888,7 +910,14 @@ export default function App() {
               </>
             )}
           </div>
+          </div>
         </header>
+
+      {activeTab === 'dashboard' && <Dashboard rows={rows} products={products} itemInfo={itemInfo} orders={orders}
+        onItems={stock => {setItemsPreset(p=>({stock,n:p.n+1}));setActiveTab('items');}}
+        onPending={() => {clearFilters();setFilterStatus('Pending');setFiltersOpen(true);setActiveTab('tracker');}}
+        onTracker={() => {clearFilters();setActiveTab('tracker');}}
+        onOrders={() => setActiveTab('orders')} onAdd={openAddRow} onReports={() => setActiveTab('reports')} />}
 
       {activeTab === 'tracker' && (
         <div className="page tracker-page">
@@ -1470,6 +1499,7 @@ export default function App() {
       )}
 
       {/* ── Toast ── */}
+      {appearanceOpen && <Appearance prefs={appearance} update={updateAppearance} onClose={() => setAppearanceOpen(false)} />}
       {toast && (
         <div className={`toast ${toast.type === 'warn' ? 'toast-warn' : ''}`}>
           {toast.type !== 'warn' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}
@@ -1480,3 +1510,4 @@ export default function App() {
     </div>
   );
 }
+

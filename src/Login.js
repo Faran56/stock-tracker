@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, LogIn, Loader2 } from 'lucide-react';
+import { Package, LogIn, Loader2, Palette } from 'lucide-react';
 import { signIn, resetPassword } from './cloud';
 
 function friendly(err) {
@@ -14,7 +14,7 @@ function friendly(err) {
   return (err && err.message) || 'Could not sign in.';
 }
 
-export default function Login({ onLocalOnly }) {
+export default function Login({ onLocalOnly, onAppearance }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,6 +45,7 @@ export default function Login({ onLocalOnly }) {
 
   return (
     <div className="login-shell">
+      <button className="btn btn-ghost login-appearance" onClick={onAppearance}><Palette size={16}/> Appearance</button>
       <div className="login-card">
         <div className="login-brand">
           <div className="brand-mark"><Package size={22} /></div>
@@ -78,3 +79,4 @@ export default function Login({ onLocalOnly }) {
     </div>
   );
 }
+
