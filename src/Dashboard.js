@@ -1,13 +1,13 @@
 import React, {useMemo,useState} from 'react';
 import {Package, Layers, Clock, AlertCircle, Plus, ArrowUpRight, BarChart3, ClipboardList, ArrowDown, ArrowUp} from 'lucide-react';
-import {fmt, money, prettyDate} from './utils';
+import {fmt, prettyDate} from './utils';
 import {dashboardData} from './dashboardData';
+import {FlatDonut,FlatLineChart,chartNumber,chartMonth,compact} from './FlatCharts';
 const HEALTH = [
   ['ok','Healthy','var(--green)'],['low','Low stock','var(--amber)'],['out','Out of stock','var(--red)'],
   ['over','Negative balance','var(--steel)'],['inactive','Not yet active','var(--text-muted)']
 ];
-const SERIES = [['incoming','Stock in','var(--green)'],['outgoing','Sales out','var(--brand)'],['production','Production use','var(--amber)']];
-const niceMonth = m => new Date(Number(m.slice(0,4)),Number(m.slice(5))-1,1).toLocaleDateString('en-GB',{month:'short',year:'2-digit'});
+const SERIES = [['incoming','Stock in','#10c6b0'],['outgoing','Sales out','#80a7f7'],['production','Production use','#ffc17e']];
 const nfmt = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
 function KPI({label,value,sub,Icon,tone,onClick}) {
   return <button type="button" className={`stat-card stat-card--btn dash-kpi dash-${tone}`} onClick={onClick}>
@@ -20,16 +20,9 @@ export default function Dashboard({rows,products,itemInfo,orders,onItems,onPendi
   const [selectedTrendMonth,setSelectedTrendMonth]=useState(null);
   const data=useMemo(()=>dashboardData(itemInfo,rows,products,orders,period),[itemInfo,rows,products,orders,period]);
   const healthyPercent=data.itemCount ? Math.round(100*data.groups.ok/data.itemCount):0;
-  let start=0;
-  const segments=HEALTH.map(([key,,color])=>{
-    const from=start; start+=data.itemCount?data.groups[key]/data.itemCount*100:0;
-    return `${color} ${from}% ${start}%`;
-  });
-  const values=data.trend.flatMap(d=>SERIES.map(([key])=>d[key]));
-  const max=Math.max(1,...values), min=Math.min(0,...values), range=max-min;
-  const maxCategory=Math.max(1,...data.categories.map(c=>c.value));
+  const healthData=HEALTH.map(([key,name,color])=>({key,name,color,value:data.groups[key]}));
+  const categoryData=data.categories.map(c=>({key:c.name,name:c.name,value:c.value}));
   const latest=data.trend.length?data.trend[data.trend.length-1].month:null;
-  const selectedTrend=data.trend.find(d=>d.month===selectedTrendMonth)||data.trend[data.trend.length-1];
   return <div className="page dashboard-page">
     <div className="page-head dash-intro">
       <div><h2>Inventory overview</h2><p className="page-sub">Stock balances, movement and operational priorities</p></div>
@@ -44,28 +37,17 @@ export default function Dashboard({rows,products,itemInfo,orders,onItems,onPendi
     <div className="dash-grid">
       <section className="panel dash-movement">
         <div className="dash-panel-head"><div><h3>Stock movement</h3><p>Non-cancelled transactions · recorded quantities</p></div><label className="dash-period"><span className="sr-only">Movement chart period</span><select value={period} onChange={e=>setPeriod(Number(e.target.value))}><option value={3}>3 months</option><option value={6}>6 months</option><option value={12}>12 months</option></select></label></div>
-        {latest ? <><div className="dash-chart-legend">{SERIES.map(([key,label,color])=><span key={key}><i style={{background:color}}/>{label}</span>)}</div>
-          <div className={`dash-chart ${period===12?'dash-chart-long':''}`} role="group" aria-label="Monthly stock movements">
-            <div className="dash-axis" aria-hidden="true"><span>{nfmt(max)}</span><span>{nfmt((max+min)/2)}</span><span>{nfmt(min)}</span></div>
-            {data.trend.map(d=><button type="button" aria-pressed={selectedTrend?.month===d.month} className="dash-month" key={d.month} onClick={()=>setSelectedTrendMonth(d.month)}>
-              <div className="dash-bars">{SERIES.map(([key,label,color])=><div key={key} className="dash-bar-slot" title={`${niceMonth(d.month)} · ${label}: ${nfmt(d[key])}`}><span className="dash-bar" style={{height:`${Math.abs(d[key])/range*100}%`,bottom:`${(-min+Math.min(0,d[key]))/range*100}%`,background:color}}/><span className="sr-only">{label}: {nfmt(d[key])}</span></div>)}</div>
-              <span className="dash-month-label">{niceMonth(d.month)}</span>
-            </button>)}
-          </div><div className="dash-month-details"><b>{niceMonth(selectedTrend.month)}</b>{SERIES.map(([key,label,color])=><span key={key}><i style={{background:color}}/>{label} <strong>{nfmt(selectedTrend[key])}</strong></span>)}</div><p className="dash-note">Latest recorded month: {niceMonth(latest)}. Includes pending movements, consistent with the existing stock tracker.</p></> : <div className="dash-empty">No recorded movements yet. Add a transaction to start tracking trends.</div>}
+        {latest?<><FlatLineChart data={data.trend} series={SERIES} activeMonth={selectedTrendMonth} onSelect={setSelectedTrendMonth} format={chartNumber} description="Monthly stock movements"/><p className="dash-note">Latest recorded month: {chartMonth(latest)}. Includes pending movements, consistent with the existing stock tracker.</p></>:<div className="dash-empty">No recorded movements yet. Add a transaction to start tracking trends.</div>}
       </section>
       <section className="panel dash-health">
         <div className="dash-panel-head"><div><h3>Stock health</h3><p>Visible inventory · current balances</p></div><button className="link-btn" onClick={()=>onItems('All')}>Items <ArrowUpRight size={13}/></button></div>
-        <div className="dash-health-content"><div className="dash-ring" style={{background:data.itemCount?`conic-gradient(${segments.join(',')})`:'var(--border)'}}><div><strong>{healthyPercent}%</strong><span>healthy</span></div></div>
-          <div className="dash-health-legend">{HEALTH.map(([key,label,color])=><div key={key}><span><i style={{background:color}}/>{label}</span><b>{data.groups[key]}</b></div>)}</div>
-        </div>
+        <FlatDonut data={healthData} label="Healthy items" centerValue={`${healthyPercent}%`} centerUnit={`${fmt(data.itemCount)} items`} format={v=>`${fmt(v)} items`} compactLayout empty="No visible items."/>
         <div className="dash-health-bottom"><span>Items requiring attention</span><button className="link-btn" onClick={()=>onItems('alert')}>{data.alerts.length} alerts <ArrowUpRight size={13}/></button></div>
       </section>
       <section className="panel">
         <div className="dash-panel-head"><div><h3>Inventory value</h3><p>Positive stock × current item cost</p></div><button className="link-btn" onClick={()=>onItems('All')}>Items <ArrowUpRight size={13}/></button></div>
-        <div className="dash-total">{money(data.value)}</div>
-        <div className="dash-categories">{data.categories.slice(0,5).map(c=><div key={c.name} className="dash-category"><div><span>{c.name}</span><b>{money(c.value)}</b></div><div className="dash-track"><span style={{width:`${c.value/maxCategory*100}%`}}/></div><small>{c.items} items · {nfmt(c.units)} units</small></div>)}</div>
-        {data.categories.length===0&&<div className="dash-empty">No visible items.</div>}
-        <p className="dash-note">Estimated value, not an audited inventory valuation.{data.categories.length>5?' Showing top 5 categories.':''}</p>
+        <FlatDonut data={categoryData} label="Inventory value" centerValue={compact(data.value)} compactLayout empty="No positive inventory value."/>
+        <p className="dash-note">Estimated value, not an audited inventory valuation.</p>
       </section>
       <section className="panel">
         <div className="dash-panel-head"><div><h3>Attention required</h3><p>Stock alerts and open sales orders</p></div><button className="link-btn" onClick={()=>onItems('alert')}>All alerts <ArrowUpRight size={13}/></button></div>
