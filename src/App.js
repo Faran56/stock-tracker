@@ -179,11 +179,15 @@ export default function App() {
   const [appearance, updateAppearance] = useAppearance();
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  useEffect(() => { window.scrollTo({top:0, behavior:'auto'}); }, [activeTab]);
   useEffect(() => {
     if (!drawerOpen) return;
     const close = e => { if (e.key === 'Escape') setDrawerOpen(false); };
+    const mobile = window.matchMedia('(max-width: 900px)');
+    const closeOnDesktop = () => { if (!mobile.matches) setDrawerOpen(false); };
     document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
+    mobile.addEventListener?.('change', closeOnDesktop);
+    return () => {document.removeEventListener('keydown', close);mobile.removeEventListener?.('change', closeOnDesktop);};
   }, [drawerOpen]);
 
   const [showAddRow, setShowAddRow]   = useState(false);
@@ -816,6 +820,10 @@ export default function App() {
     { id: 'reports', label: 'Reports', short: 'Reports', Icon: BarChart3 },
   ];
 
+  const primaryTabs = ['dashboard', 'tracker', 'items', 'reports'];
+  function navigate(id) { setActiveTab(id); setDrawerOpen(false); setDataMenuOpen(false); setExportOpen(false); }
+  function openNavigation() {setDataMenuOpen(false);setExportOpen(false);setDrawerOpen(true);}
+
   const restoreInput = (
     <input type="file" accept=".json,application/json" hidden onChange={restoreFromFile} />
   );
@@ -824,7 +832,7 @@ export default function App() {
     <div className={`shell obsidian-shell ${appearance.compact ? "obsidian-compact" : ""} ${drawerOpen ? "obsidian-drawer-open" : ""}`}>
       {drawerOpen && <button className="drawer-scrim" aria-label="Close navigation" onClick={() => setDrawerOpen(false)} />} 
       {/* ── sidebar (desktop) / bottom bar (phones) ── */}
-      <aside className="sidebar" aria-label="Workspace navigation">
+      <aside id="workspace-navigation" className="sidebar" aria-label="Workspace navigation">
         <div className="brand">
           <div className="brand-mark"><Package size={19} /></div>
           <div className="brand-text">
@@ -840,7 +848,7 @@ export default function App() {
             <button
               key={id}
               className={`side-link ${activeTab === id ? 'active' : ''}`}
-              onClick={() => {setActiveTab(id);setDrawerOpen(false);}}
+              onClick={() => navigate(id)}
               aria-current={activeTab === id ? 'page' : undefined}
               title={label}
             >
@@ -865,12 +873,12 @@ export default function App() {
             <Upload size={16} /> <span>Restore backup</span>{restoreInput}
           </label>
           <button className="side-foot-btn" onClick={() => {setDrawerOpen(false);setAppearanceOpen(true);}} title="Appearance"><Palette size={16}/> <span>Appearance</span></button>
-          <button className="side-foot-btn" onClick={openSettings} title="Company name and VAT">
+          <button className="side-foot-btn" onClick={() => {setDrawerOpen(false);openSettings();}} title="Company name and VAT">
             <SettingsIcon size={16} /> <span>Settings</span>
           </button>
           {user
-            ? <button className="side-foot-btn" onClick={signOutUser} title="Sign out"><LogOut size={16} /> <span>Sign out</span></button>
-            : <button className="side-foot-btn" onClick={() => setLocalOnly(false)} title="Sign in to sync"><LogOut size={16} /> <span>Sign in to sync</span></button>}
+            ? <button className="side-foot-btn" onClick={() => {setDrawerOpen(false);signOutUser();}} title="Sign out"><LogOut size={16} /> <span>Sign out</span></button>
+            : <button className="side-foot-btn" onClick={() => {setDrawerOpen(false);setLocalOnly(false);}} title="Sign in to sync"><LogOut size={16} /> <span>Sign in to sync</span></button>}
           <div className={`backup-note ${backupStale ? 'warn' : ''}`}>
             {lastBackup ? `Last backup ${backupAge === 0 ? 'today' : `${backupAge}d ago`}` : 'No backup yet'}
           </div>
@@ -881,7 +889,7 @@ export default function App() {
         {/* ── top bar (phones only) ── */}
         <header className="topbar">
           <div className="topbar-brand">
-            <button className="topbar-btn mobile-nav" aria-label="Open navigation" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu size={20}/></button>
+            <button className="topbar-btn mobile-nav" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded={drawerOpen} onClick={openNavigation}><Menu size={20}/><span>Menu</span></button>
             <div className="topbar-title"><small>Stock Tracker</small><span>{TABS.find(t => t.id === activeTab)?.label}</span></div>
           </div>
           <div className="topbar-tools">
@@ -912,6 +920,13 @@ export default function App() {
           </div>
           </div>
         </header>
+        <nav className="mobile-dock" aria-label="Mobile navigation">
+          {primaryTabs.map(id => {
+            const {Icon,short,label} = TABS.find(t => t.id === id);
+            return <button key={id} className={activeTab===id?'active':''} aria-label={label} aria-current={activeTab===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={21}/><span>{short}</span></button>;
+          })}
+          <button className={drawerOpen || !primaryTabs.includes(activeTab)?'active':''} aria-label="All modules" aria-controls="workspace-navigation" aria-expanded={drawerOpen} onClick={openNavigation}><Menu size={21}/><span>Menu</span>{openOrderCount>0 && <i className="dock-dot" aria-hidden="true"/>}</button>
+        </nav>
 
       {activeTab === 'dashboard' && <Dashboard rows={rows} products={products} itemInfo={itemInfo} orders={orders}
         onItems={stock => {setItemsPreset(p=>({stock,n:p.n+1}));setActiveTab('items');}}

@@ -3,13 +3,10 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import html2canvas from 'html2canvas';
-import {
-  BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell, Legend,
-} from 'recharts';
+import { CustomerProfitChart, ProductProfitChart, MonthlyProfitChart } from './ProfitCharts';
 import {
   Download, FileText, TrendingUp, TrendingDown, DollarSign,
-  Sparkles, AlertTriangle, CheckCircle2, Info, Crown, ArrowUp, ArrowDown, Loader2,
+  Crown, ArrowUp, ArrowDown, Loader2,
 } from 'lucide-react';
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -18,7 +15,6 @@ const pct = (n) => `${Number(n || 0).toFixed(1)}%`;
 const DEFAULT_CATEGORY = 'General';
 const today = () => new Date().toISOString().slice(0, 10);
 
-const COLORS = ['var(--brand)', '#7094d2', '#56bc92', '#d3a14d', '#e87d89', '#a78ce3', '#62b6c5', '#9297a5'];
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function monthLabel(m) {
@@ -94,82 +90,6 @@ function aggregate(saleRows, products, itemDefaults) {
   return { byCustomer: custList, byProduct: prodList, byCategory: catList, totals };
 }
 
-function generateInsights({ totals, byCustomer, byProduct, saleRows, prevTotals, hasPrev }) {
-  const notes = [];
-  const margin = totals.revenue > 0 ? (totals.profit / totals.revenue) * 100 : 0;
-
-  if (totals.revenue > 0) {
-    if (margin >= 30) {
-      notes.push({ type: 'positive', text: `Healthy overall margin at ${pct(margin)} — well above the typical 15-20% target for distribution.` });
-    } else if (margin >= 15) {
-      notes.push({ type: 'info', text: `Margin is moderate at ${pct(margin)}. Room to improve by reviewing costs on lower-margin lines below.` });
-    } else {
-      notes.push({ type: 'warning', text: `Margin is thin at ${pct(margin)}. Focus on the weak products/customers flagged below before volume grows further.` });
-    }
-  }
-
-  if (hasPrev && prevTotals.profit !== 0) {
-    const delta = ((totals.profit - prevTotals.profit) / Math.abs(prevTotals.profit)) * 100;
-    if (delta <= -15) {
-      notes.push({ type: 'warning', text: `Profit is down ${pct(Math.abs(delta))} vs last month (${money(prevTotals.profit)} to ${money(totals.profit)}). Worth checking what changed — fewer orders, lower prices, or higher costs.` });
-    } else if (delta >= 15) {
-      notes.push({ type: 'positive', text: `Profit is up ${pct(delta)} vs last month (${money(prevTotals.profit)} to ${money(totals.profit)}). Whatever drove this is worth repeating.` });
-    }
-  }
-
-  if (byCustomer.length > 0 && totals.revenue > 0) {
-    const top = byCustomer[0];
-    const share = (top.revenue / totals.revenue) * 100;
-    if (share >= 25) {
-      notes.push({ type: 'warning', text: `${top.name} alone accounts for ${pct(share)} of revenue this period. Consider diversifying — losing this account would hit hard.` });
-    }
-  }
-
-  const soldProducts = byProduct.filter(p => p.qty > 0);
-  soldProducts.forEach(p => {
-    const pMargin = p.revenue > 0 ? (p.profit / p.revenue) * 100 : 0;
-    if (p.revenue > 0 && pMargin < 10) {
-      notes.push({ type: 'warning', text: `${p.name} is only ${pct(pMargin)} margin this period — check if pricing or supplier cost needs adjusting.` });
-    }
-  });
-
-  if (soldProducts.length > 0) {
-    const best = soldProducts[0];
-    if (best.profit > 0) {
-      notes.push({ type: 'positive', text: `${best.name} is your strongest performer this period with ${money(best.profit)} profit. Consider stocking up or pushing it harder with customers.` });
-    }
-  }
-
-  const dead = byProduct.filter(p => p.qty === 0);
-  if (dead.length > 0 && dead.length <= 6) {
-    notes.push({ type: 'info', text: `No sales recorded this period for: ${dead.map(d => d.name).join(', ')}. Worth a check-in with customers or a promo push.` });
-  } else if (dead.length > 6) {
-    notes.push({ type: 'info', text: `${dead.length} products had no sales this period — consider reviewing slow-moving stock.` });
-  }
-
-  const lossRows = saleRows.filter(r => rowProfit(r, byProduct.map(p => p.name), {}).profit < 0);
-  if (lossRows.length > 0) {
-    notes.push({ type: 'warning', text: `${lossRows.length} order${lossRows.length > 1 ? 's were' : ' was'} sold at a loss this period — see Weak Jobs below.` });
-  }
-
-  const lossCustomers = byCustomer.filter(c => c.profit < 0);
-  if (lossCustomers.length > 0) {
-    notes.push({ type: 'warning', text: `${lossCustomers.map(c => c.name).join(', ')} generated negative profit overall — worth reviewing pricing on these accounts.` });
-  }
-
-  if (notes.length === 0) {
-    notes.push({ type: 'info', text: 'Not enough sales data in this period yet to generate meaningful insights.' });
-  }
-
-  return notes;
-}
-
-const INSIGHT_META = {
-  positive: { color: 'var(--green)', bg: 'var(--green-dim)', Icon: CheckCircle2 },
-  warning:  { color: 'var(--red)', bg: 'var(--red-dim)', Icon: AlertTriangle },
-  info:     { color: 'var(--accent)', bg: 'var(--accent-dim)', Icon: Info },
-};
-
 export default function Reports({ rows, products: allProducts, itemDefaults, categories }) {
   // Items flagged "production material" are consumed, not sold: they have no
   // sales price, so counting them would make every order look like a loss.
@@ -186,7 +106,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
   const trendChartRef = useRef(null);
 
   const allSaleRows = useMemo(
-    () => rows.filter(r => r.type === 'out' && r.purpose !== 'production' && products.some(p => Number(r.qty?.[p]) > 0)),
+    () => rows.filter(r => r.type === 'out' && r.status !== 'Cancelled' && r.purpose !== 'production' && products.some(p => Number(r.qty?.[p]) > 0)),
     [rows, products]
   );
 
@@ -225,31 +145,29 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
     const { revenue, cost, profit, qtyTotal } = rowProfit(r, products, itemDefaults);
     return { id: r.id, date: r.date, customer: r.customer || 'Unknown', description: r.description, invoiceNo: r.invoiceNo, qty: qtyTotal, revenue, cost, profit };
   }), [saleRows, products, itemDefaults]);
-  const topJobs = [...jobs].sort((a, b) => b.profit - a.profit).slice(0, 6);
-  const avgJobProfit = jobs.length > 0 ? jobs.reduce((s, j) => s + j.profit, 0) / jobs.length : 0;
-  const weakJobs = [...jobs].sort((a, b) => a.profit - b.profit).slice(0, 6).filter(j => j.profit <= avgJobProfit);
+  const topJobs = jobs.filter(j=>j.profit>0).sort((a,b)=>b.profit-a.profit).slice(0,6);
+  const weakJobs = jobs.filter(j=>j.profit<0).sort((a,b)=>a.profit-b.profit).slice(0,6);
 
   const monthlyTrend = useMemo(() => {
     const map = {};
     allSaleRows.forEach(r => {
       const m = (r.date || '').slice(0, 7);
-      if (!m) return;
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return;
       const { revenue, cost, profit } = rowProfit(r, products, itemDefaults);
       if (!map[m]) map[m] = { month: m, revenue: 0, cost: 0, profit: 0 };
       map[m].revenue += revenue; map[m].cost += cost; map[m].profit += profit;
     });
-    return Object.values(map)
-      .sort((a, b) => a.month.localeCompare(b.month))
-      .slice(-12)
-      .map(d => ({ ...d, label: monthLabel(d.month) }));
+    const keys=Object.keys(map).sort();
+    if (!keys.length) return [];
+    const [year,mo]=keys[keys.length-1].split('-').map(Number);
+    return Array.from({length:12},(_,i)=>{
+      const date=new Date(year,mo-12+i,1);
+      const key=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
+      return map[key]||{month:key,revenue:0,cost:0,profit:0};
+    });
   }, [allSaleRows, products, itemDefaults]);
 
-  const insights = useMemo(
-    () => generateInsights({ totals, byCustomer, byProduct, saleRows, prevTotals, hasPrev }),
-    [totals, byCustomer, byProduct, saleRows, prevTotals, hasPrev]
-  );
-
-  const topProducts = byProduct.filter(p => p.qty > 0).slice(0, 3);
+  const topProducts = byProduct.filter(p => p.qty > 0 && p.profit > 0).slice(0, 3);
 
   function exportExcel() {
     const wb = XLSX.utils.book_new();
@@ -270,12 +188,12 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
       Date: j.date, Customer: j.customer, Description: j.description, 'Invoice #': j.invoiceNo || '',
       Qty: j.qty, 'Revenue (AED)': j.revenue, 'Cost (AED)': j.cost, 'Profit (AED)': j.profit,
     })));
-    const insightSheet = XLSX.utils.json_to_sheet(insights.map(i => ({ Type: i.type, Note: i.text })));
     XLSX.utils.book_append_sheet(wb, custSheet, 'By Customer');
     XLSX.utils.book_append_sheet(wb, prodSheet, 'By Product');
     XLSX.utils.book_append_sheet(wb, catSheet, 'By Category');
     XLSX.utils.book_append_sheet(wb, jobSheet, 'By Job');
-    XLSX.utils.book_append_sheet(wb, insightSheet, 'AI Notes');
+    const summarySheet=XLSX.utils.json_to_sheet([{Period:selectedMonth==='All'?'All time':monthLabel(selectedMonth),'Revenue (AED)':totals.revenue,'Cost (AED)':totals.cost,'Gross Profit (AED)':totals.profit,'Gross Margin %':profitMargin,'Sales transactions':jobs.length}]);
+    XLSX.utils.book_append_sheet(wb, summarySheet, 'Summary');
     XLSX.writeFile(wb, `profit_report_${selectedMonth === 'All' ? 'all' : selectedMonth}_${today()}.xlsx`);
     showNote('Exported to Excel');
   }
@@ -289,7 +207,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
   async function exportPDF() {
     setExporting(true);
     try {
-      const doc = new jsPDF();
+      const doc = new jsPDF({ compress: true });
       const pageW = doc.internal.pageSize.getWidth();
       const margin = 14;
 
@@ -335,45 +253,29 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
         y += 8;
       }
 
-      doc.setTextColor(30, 30, 30);
-      doc.setFontSize(12);
-      doc.text('AI Notes - Focus Areas', margin, y);
-      y += 6;
       doc.setFontSize(9);
-      insights.forEach(note => {
-        const c = note.type === 'warning' ? [220, 60, 60] : note.type === 'positive' ? [30, 140, 80] : [79, 125, 255];
-        doc.setTextColor(c[0], c[1], c[2]);
-        doc.text('-', margin, y);
-        doc.setTextColor(60, 60, 60);
-        const lines = doc.splitTextToSize(note.text, pageW - margin * 2 - 6);
-        doc.text(lines, margin + 5, y);
-        y += lines.length * 4.5 + 1.5;
-      });
-      y += 4;
+      doc.setTextColor(80);
+      doc.text('Recorded sales, including pending; excludes cancelled and production consumption.', margin, y);
+      y += 8;
 
       const [custCanvas, prodCanvas, trendCanvas] = await Promise.all([
         captureChart(custChartRef), captureChart(prodChartRef), captureChart(trendChartRef),
       ]);
 
-      const addCanvasImg = (canvas, x, yPos, w) => {
-        if (!canvas) return 0;
-        const h = (canvas.height / canvas.width) * w;
-        if (yPos + h > 280) { doc.addPage(); yPos = 16; }
-        doc.addImage(canvas.toDataURL('image/png'), 'PNG', x, yPos, w, h);
-        return h;
+      // Ensure charts remain readable and never overlap in PDF exports, even
+      // when captured from a tall mobile layout.
+      const addCanvasImg = canvas => {
+        if (!canvas) return;
+        const maxW=pageW-margin*2;
+        const ratio=canvas.height/canvas.width;
+        const w=Math.min(maxW,135/ratio), h=w*ratio;
+        if(y+h>280){doc.addPage();y=16;}
+        doc.addImage(canvas.toDataURL('image/jpeg',0.91),'JPEG',margin+(maxW-w)/2,y,w,h);
+        y+=h+8;
       };
-
-      if (y > 220) { doc.addPage(); y = 16; }
-      const halfW = (pageW - margin * 2 - 6) / 2;
-      const h1 = addCanvasImg(custCanvas, margin, y, halfW);
-      addCanvasImg(prodCanvas, margin + halfW + 6, y, halfW);
-      y += h1 + 10;
-
-      if (trendCanvas) {
-        if (y > 220) { doc.addPage(); y = 16; }
-        const h2 = addCanvasImg(trendCanvas, margin, y, pageW - margin * 2);
-        y += h2 + 10;
-      }
+      addCanvasImg(trendCanvas);
+      addCanvasImg(custCanvas);
+      addCanvasImg(prodCanvas);
 
       doc.addPage();
       doc.setTextColor(30, 30, 30);
@@ -436,7 +338,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
       if (weakJobs.length > 0) {
         if (y4 > 250) { doc.addPage(); y4 = 16; }
         doc.setFontSize(13);
-        doc.text('Weak Jobs - Review These', margin, y4);
+        doc.text('Loss-making Jobs', margin, y4);
         autoTable(doc, {
           head: [['Date', 'Customer', 'Description', 'Qty', 'Profit']],
           body: weakJobs.map(j => [j.date, j.customer, j.description || '-', fmt(j.qty), money(j.profit)]),
@@ -467,7 +369,7 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
           <div className="reports-sub">{selectedMonth === 'All' ? 'All-time overview' : `Report for ${monthLabel(selectedMonth)}`}</div>
         </div>
         <div className="reports-actions">
-          <select className="month-select" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)}>
+          <select aria-label="Report month" className="month-select" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)}>
             <option value="All">All time</option>
             {availableMonths.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}
           </select>
@@ -496,8 +398,8 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
         <div className="kpi-card">
           <div className="kpi-icon kpi-icon--green"><TrendingUp size={18} /></div>
           <div>
-            <div className="kpi-label">Profit</div>
-            <div className="kpi-value kpi-value--green">{money(totals.profit)}</div>
+            <div className="kpi-label">Gross Profit</div>
+            <div className={`kpi-value ${totals.profit<0?'neg-text':'kpi-value--green'}`}>{money(totals.profit)}</div>
             {profitDelta !== null && (
               <div className={`kpi-delta ${profitDelta >= 0 ? 'up' : 'down'}`}>
                 {profitDelta >= 0 ? <ArrowUp size={11} /> : <ArrowDown size={11} />} {pct(Math.abs(profitDelta))} vs last month
@@ -508,29 +410,20 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
         <div className="kpi-card">
           <div className="kpi-icon kpi-icon--accent"><TrendingUp size={18} /></div>
           <div>
-            <div className="kpi-label">Margin</div>
-            <div className="kpi-value">{profitMargin.toFixed(1)}%</div>
+            <div className="kpi-label">Gross Margin</div>
+            <div className={`kpi-value ${profitMargin<0?'neg-text':''}`}>{profitMargin.toFixed(1)}%</div>
           </div>
         </div>
       </div>
 
-      <div className="insights-card">
-        <div className="insights-header">
-          <Sparkles size={16} />
-          <span>AI Notes — Focus Areas</span>
-        </div>
-        <div className="insights-list">
-          {insights.map((note, i) => {
-            const meta = INSIGHT_META[note.type];
-            const Icon = meta.Icon;
-            return (
-              <div key={i} className="insight-item" style={{ background: meta.bg }}>
-                <Icon size={15} color={meta.color} style={{ flexShrink: 0, marginTop: 1 }} />
-                <span>{note.text}</span>
-              </div>
-            );
-          })}
-        </div>
+      <div className="profit-scope"><span><b>{fmt(jobs.length)}</b> sales transactions</span><span><b>{fmt(byCustomer.length)}</b> customers</span><span>Recorded sales · excludes cancelled and production consumption · includes pending</span></div>
+
+      <div className="chart-card chart-card--wide profit-chart-card profit-month-card" ref={trendChartRef}>
+        <MonthlyProfitChart data={monthlyTrend} />
+      </div>
+      <div className="charts-grid profit-charts-grid">
+        <div className="chart-card profit-chart-card" ref={custChartRef}><CustomerProfitChart data={byCustomer}/></div>
+        <div className="chart-card profit-chart-card" ref={prodChartRef}><ProductProfitChart data={byProduct}/></div>
       </div>
 
       {topProducts.length > 0 && (
@@ -545,81 +438,6 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
           ))}
         </div>
       )}
-
-      <div className="charts-grid">
-        <div className="chart-card" ref={custChartRef}>
-          <h3>Profit by Customer</h3>
-          {byCustomer.length === 0 ? (
-            <div className="chart-empty">No sales data for this period yet.</div>
-          ) : (
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={byCustomer.slice(0, 8)} layout="vertical" margin={{ left: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-                <XAxis type="number" stroke="var(--text-muted)" fontSize={11} />
-                <YAxis type="category" dataKey="name" stroke="var(--text-muted)" fontSize={11} width={110} />
-                <Tooltip
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--text)' }}
-                  formatter={(v) => money(v)}
-                />
-                <Bar isAnimationActive={false} dataKey="profit" radius={[0, 4, 4, 0]}>
-                  {byCustomer.slice(0, 8).map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-
-        <div className="chart-card" ref={prodChartRef}>
-          <h3>Profit by Product</h3>
-          {byProduct.every(p => p.qty === 0) ? (
-            <div className="chart-empty">No sales data for this period yet.</div>
-          ) : (
-            <ResponsiveContainer width="100%" height={280}>
-              <PieChart>
-                <Pie
-                  isAnimationActive={false}
-                  data={byProduct.filter(p => p.profit !== 0)}
-                  dataKey="profit"
-                  nameKey="name"
-                  cx="50%" cy="50%"
-                  outerRadius={95}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  labelLine={false}
-                  fontSize={11}
-                >
-                  {byProduct.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                </Pie>
-                <Tooltip
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--text)' }}
-                  formatter={(v) => money(v)}
-                />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-      </div>
-
-      <div className="chart-card chart-card--wide" ref={trendChartRef}>
-        <h3>Monthly Profit Trend</h3>
-        {monthlyTrend.length < 2 ? (
-          <div className="chart-empty">Need at least two months of sales data to show a trend.</div>
-        ) : (
-          <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={monthlyTrend} margin={{ left: 4, right: 12 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="label" stroke="var(--text-muted)" fontSize={11} />
-              <YAxis stroke="var(--text-muted)" fontSize={11} />
-              <Tooltip
-                contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--text)' }}
-                formatter={(v) => money(v)}
-              />
-              <Line isAnimationActive={false} type="monotone" dataKey="profit" stroke="var(--green)" strokeWidth={2.5} dot={{ r: 3 }} name="Profit" />
-              <Line isAnimationActive={false} type="monotone" dataKey="revenue" stroke="var(--brand)" strokeWidth={1.5} dot={{ r: 2 }} strokeDasharray="4 3" name="Revenue" />
-            </LineChart>
-          </ResponsiveContainer>
-        )}
-      </div>
 
       <div className="tables-grid">
         <div className="report-table-card">
@@ -643,13 +461,13 @@ export default function Reports({ rows, products: allProducts, itemDefaults, cat
         </div>
 
         <div className="report-table-card">
-          <h3>Weak Jobs — Review These</h3>
+          <h3>Loss-making Jobs</h3>
           <table className="report-table">
             <thead>
               <tr><th>Customer</th><th>Date</th><th className="num-col">Qty</th><th className="num-col">Profit</th></tr>
             </thead>
             <tbody>
-              {weakJobs.length === 0 && <tr><td colSpan={4} className="empty-state">Nothing flagged — good period</td></tr>}
+              {weakJobs.length === 0 && <tr><td colSpan={4} className="empty-state">No loss-making jobs in this period</td></tr>}
               {weakJobs.map(j => (
                 <tr key={j.id} className={j.profit < 0 ? 'row-loss' : ''}>
                   <td>{j.customer}<div className="memo-cell">{j.description}</div></td>

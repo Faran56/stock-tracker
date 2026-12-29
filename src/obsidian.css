@@ -97,3 +97,141 @@ body::after{background:radial-gradient(ellipse 115% 64% at -20% -20%,transparent
 .dash-month-details + .dash-note{margin-top:8px}
 .report-table-card{margin-bottom:12px}
 @media(max-width:650px){.dash-axis{height:140px}.dash-month-label{font-size:9px}.dash-month-details{gap:6px}.dash-chart-long .dash-axis{min-width:24px}}
+
+/* Stock Tracker v2 — mobile-first navigation. The bottom dock is independent
+   of the collapsible rail so it is available in Safari and installed PWAs. */
+.mobile-dock{display:none}
+@media(max-width:900px){
+  .obsidian-shell,.obsidian-shell.obsidian-compact{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  .obsidian-shell .topbar{min-height:64px;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px;gap:7px;flex-wrap:nowrap}
+  .obsidian-shell .topbar-brand{flex:1;gap:8px;min-width:0}
+  .obsidian-shell .topbar-title{min-width:0}
+  .obsidian-shell .topbar-title span,.obsidian-shell .topbar-title small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .obsidian-shell .topbar-btn.mobile-nav{display:inline-flex!important;width:auto;min-width:60px;padding:0 8px;gap:5px;flex:none;font-size:11px;font-weight:700}
+  .obsidian-shell .topbar-btn.mobile-nav span{display:inline}
+  .obsidian-shell .topbar-tools{flex:none;gap:6px}.obsidian-shell .topbar-btn{flex:none}
+  .obsidian-shell .sidebar{z-index:180;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transition:transform .24s,visibility .24s}
+  .obsidian-shell.obsidian-drawer-open .sidebar{display:flex!important;visibility:visible!important;transform:translateX(0)!important}
+  .drawer-scrim{z-index:170;touch-action:none}
+  .mobile-dock{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;position:fixed;left:max(7px,env(safe-area-inset-left,0px));right:max(7px,env(safe-area-inset-right,0px));bottom:max(7px,env(safe-area-inset-bottom,0px));z-index:145;padding:6px;min-height:66px;border:1px solid var(--rail-line);border-radius:20px;background:var(--surface);box-shadow:0 9px 30px #0005,inset 0 1px 0 #ffffff12}
+  .mobile-dock button{display:flex;position:relative;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:0;min-height:52px;padding:5px 1px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--text-muted);font-size:10px;font-weight:650;line-height:1.2;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .mobile-dock button svg{flex:none}
+  .mobile-dock button.active{background:var(--accent-gradient);color:#fff;border-color:#ffffff26;box-shadow:0 4px 12px #0003}
+  .mobile-dock button:not(.active):active{background:var(--surface3);color:var(--text)}
+  .mobile-dock .dock-dot{position:absolute;width:7px;height:7px;top:5px;right:calc(50% - 17px);background:var(--amber);border-radius:50%}
+  .obsidian-shell .fab{bottom:calc(88px + env(safe-area-inset-bottom,0px));right:16px;z-index:144}
+  .obsidian-shell .toast{bottom:calc(154px + env(safe-area-inset-bottom,0px))}
+  .obsidian-shell .page,.obsidian-shell .reports-wrap{padding-bottom:20px}
+  .obsidian-shell .topbar .menu{max-width:calc(100vw - 30px)}
+}
+@media(max-width:350px){
+ .obsidian-shell .topbar-btn.mobile-nav{min-width:38px;width:38px;padding:0}
+ .obsidian-shell .topbar-btn.mobile-nav span{display:none}
+ .obsidian-shell .topbar-title span{font-size:15px}
+ .mobile-dock button{font-size:9px}
+}
+@media print{.mobile-dock{display:none!important}}
+
+/* Profitability v2: dimensional bars, ring and focused actual figures. */
+.reports-wrap .reports-header{margin-bottom:18px}
+.reports-wrap .kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.reports-wrap .kpi-card{min-width:0;min-height:104px;padding:16px 14px;gap:10px;align-items:flex-start;position:relative;overflow:hidden}
+.reports-wrap .kpi-card>div:nth-child(2){min-width:0}
+.reports-wrap .kpi-icon{flex:none;box-shadow:inset 0 1px 0 #ffffff1c,0 4px 12px #0002}
+.reports-wrap .kpi-value{font-size:clamp(17px,1.6vw,25px);line-height:1.25;overflow-wrap:anywhere;letter-spacing:-.3px}
+.reports-wrap .kpi-label{font-size:11px;letter-spacing:.02em;text-transform:none;color:var(--text-sub);font-weight:650}
+.profit-scope{display:flex;gap:9px 20px;flex-wrap:wrap;align-items:center;padding:10px 0 18px;color:var(--text-muted);font-size:11.5px}
+.profit-scope b{color:var(--text);font-weight:720;font-variant-numeric:tabular-nums}
+.reports-wrap .highlight-strip{gap:12px;margin-bottom:16px}
+.reports-wrap .highlight-card{min-width:0;padding:14px 16px;border-color:var(--glass-line)}
+.profit-chart-card{background:var(--surface);border:1px solid var(--glass-line);min-width:0;border-radius:18px;padding:20px;box-shadow:0 10px 28px #0002,inset 0 1px 0 #ffffff12}
+.profit-chart-card h3{font-size:16px;font-weight:720;color:var(--text);margin:0;letter-spacing:-.25px}
+.profit-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:18px}
+.profit-panel-head>div{min-width:0}
+.profit-panel-head p,.profit-caption{color:var(--text-muted);font-size:11.5px;line-height:1.5;margin-top:4px}
+.profit-chart-select{font-size:12px;max-width:125px;flex:none;padding:7px 9px}
+.profit-count{border:1px solid var(--border);padding:6px 9px;border-radius:9px;color:var(--green);font-size:11px;white-space:nowrap;background:var(--green-dim)}
+.profit-empty{min-height:180px;display:grid;place-items:center;text-align:center;color:var(--text-muted);font-size:13px;padding:18px}
+.profit-charts-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:16px;align-items:stretch}
+.profit-month-card{margin-bottom:14px}
+.profit-dot{display:inline-block;width:9px;height:9px;border-radius:3px;flex:none}
+.profit-prism{--prism-a:#76e0a9;--prism-b:#2e9f6e;--prism-edge:#155e43;position:absolute;display:block;border-radius:3px;background:linear-gradient(140deg,var(--prism-a),var(--prism-b) 84%);box-shadow:inset 0 1px 0 #ffffff45,0 2px 4px #0003}
+.profit-prism.profit{--prism-a:#76e0a9;--prism-b:#249b68;--prism-edge:#166849}
+.profit-prism.revenue{--prism-a:var(--brand-bright);--prism-b:var(--brand);--prism-edge:var(--brand)}
+.profit-prism.cost{--prism-a:#f2d093;--prism-b:#c79139;--prism-edge:#86601f}
+.profit-prism.loss{--prism-a:#fc9ba5;--prism-b:#d14456;--prism-edge:#9b2333}
+.profit-prism.horizontal{height:13px;top:5px;background:linear-gradient(180deg,var(--prism-a),var(--prism-b))}
+.profit-prism.horizontal::after{content:"";position:absolute;top:0;right:-4px;width:4px;height:100%;transform:skewY(-30deg);transform-origin:left top;background:var(--prism-edge);opacity:.85;border-radius:0 2px 2px 0}
+.profit-prism.vertical{left:0;width:100%;min-height:0;background:linear-gradient(90deg,var(--prism-a),var(--prism-b))}
+.profit-prism.vertical::after{content:"";position:absolute;top:0;right:-3px;width:3px;height:100%;transform:skewY(-30deg);transform-origin:left top;background:var(--prism-edge);opacity:.85;border-radius:0 2px 2px 0}
+.profit-prism.vertical::before{content:"";position:absolute;left:0;right:-3px;top:-3px;height:3px;background:var(--prism-a);opacity:.85;transform:skewX(-40deg);transform-origin:bottom left;border-radius:2px 1px 0 0}
+.profit-prism[style*="height: 0%"]::before,.profit-prism[style*="width: 0%"]::after{display:none}
+.profit-ranking-axis{display:flex;justify-content:space-between;color:var(--text-muted);font-size:10px;padding:0 8px 5px 0;border-bottom:1px solid var(--border-soft)}
+.profit-ranking{display:grid;gap:9px;padding:12px 6px 10px 0}
+.profit-rank-label{display:flex;justify-content:space-between;align-items:baseline;gap:9px;font-size:12px;color:var(--text-sub);margin-bottom:3px}
+.profit-rank-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.profit-rank-label b{color:var(--text);flex:none;font-size:11.5px;font-variant-numeric:tabular-nums}
+.profit-rank-label b.neg-text{color:var(--red)}
+.profit-rank-track{position:relative;height:23px;border-radius:5px;background:var(--surface3);overflow:visible}
+.profit-zero{position:absolute;top:0;bottom:0;width:1px;background:var(--text-muted);opacity:.8;z-index:2}
+.profit-chart-footer,.profit-chart-legend{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--text-sub)}
+.profit-chart-footer{border-top:1px solid var(--border-soft);padding-top:10px}
+.profit-chart-footer>span,.profit-chart-legend>span{display:flex;gap:5px;align-items:center}
+.profit-donut-area{display:grid;grid-template-columns:minmax(136px,0.9fr) minmax(0,1fr);gap:11px;align-items:center;min-height:240px}
+.profit-donut-visual{max-width:246px;width:100%;min-width:0;position:relative;margin:auto}
+.profit-donut-svg{display:block;width:100%;height:auto;overflow:visible}
+.profit-donut-center{position:absolute;left:20%;right:20%;top:47.3%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;pointer-events:none}
+.profit-donut-center small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--text-muted);font-size:clamp(9px,.85vw,11px)}
+.profit-donut-center strong{font-size:clamp(21px,2.2vw,32px);line-height:1.1;letter-spacing:-.7px;color:var(--text)}
+.profit-donut-center span{font-size:10px;color:var(--text-muted);white-space:nowrap}
+.profit-donut-legend{display:grid;gap:3px;min-width:0}
+.profit-donut-legend button{min-width:0;display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:start;gap:7px;text-align:left;background:none;color:var(--text);border:1px solid transparent;border-radius:9px;padding:6px 4px;touch-action:manipulation}
+.profit-donut-legend button[aria-pressed=true]{background:var(--surface3);border-color:var(--border)}
+.profit-donut-legend button:hover{background:var(--surface3)}
+.profit-donut-legend button i{width:9px;height:9px;border-radius:3px;margin-top:4px}
+.profit-donut-legend button span{font-size:11.5px;min-width:0;overflow-wrap:anywhere;font-weight:650}
+.profit-donut-legend button small{display:block;font-size:10px;color:var(--text-muted);font-weight:500;margin-top:2px}
+.profit-donut-legend button b{font-size:11px;color:var(--text-sub);white-space:nowrap}
+.profit-product-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--border-soft);padding-top:12px;margin-top:9px}
+.profit-product-summary>div{display:grid;gap:3px;min-width:0}.profit-product-summary>div:last-child{text-align:right}
+.profit-product-summary span{font-size:11px;color:var(--text-muted)}.profit-product-summary b{font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.profit-chart-legend{padding-bottom:12px}
+.profit-trend-viewport{display:flex;gap:7px;min-width:0;}
+.profit-trend-axis{height:194px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;color:var(--text-muted);font-size:10px;min-width:28px;flex:none;padding:2px 0}
+.profit-trend-bars{flex:1;min-width:0;display:flex;gap:5px}
+.profit-trend-month{position:relative;display:flex;flex:1 1 0;flex-direction:column;min-width:0;gap:6px;background:transparent;border:1px solid transparent;border-radius:7px;padding:3px 3px 0;color:var(--text-muted);align-items:center;touch-action:manipulation}
+.profit-trend-month:hover,.profit-trend-month[aria-pressed=true]{background:var(--surface3);border-color:var(--border)}
+.profit-trend-month[aria-pressed=true] .profit-month-label{color:var(--text);font-weight:700}
+.profit-trend-plot{position:relative;width:100%;height:190px;display:flex;align-items:stretch;justify-content:center;gap:5px;background:repeating-linear-gradient(to top,transparent,transparent calc(25% - 1px),var(--border-soft) calc(25% - 1px),var(--border-soft) 25%);padding:0 3px}
+.profit-baseline{position:absolute;left:0;right:0;height:1px;background:var(--text-muted);opacity:.5;z-index:1}
+.profit-trend-slot{position:relative;width:26%;max-width:36px;height:100%}
+.profit-month-label{font-size:10px;white-space:nowrap;padding-bottom:4px}
+.profit-month-details{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-top:14px;padding:12px 13px;border-radius:11px;background:var(--surface2);border:1px solid var(--border-soft);font-size:11px;color:var(--text-sub)}
+.profit-month-details>strong{color:var(--text);font-size:13px;min-width:52px}.profit-month-details>span{display:flex;gap:6px;align-items:center}.profit-month-details>span>span{display:grid;gap:2px}.profit-month-details b{color:var(--text);font-size:12px;white-space:nowrap}.profit-month-details b.neg-text{color:var(--red)}
+/* The front faces continue to use the true data values. Only the surface
+   shading and thin side faces add a visual depth cue. */
+.dash-bar{box-shadow:inset 2px 0 0 #ffffff2d,inset -2px 0 0 #0003,0 2px 4px #0003}.dash-ring{box-shadow:0 7px 0 #0005,0 12px 22px #0002,inset 0 1px 0 #ffffff40}
+.reports-wrap .report-table-card{min-width:0;overflow:auto;overscroll-behavior-x:contain}.reports-wrap .report-table{min-width:400px}
+@media(max-width:1250px){.reports-wrap .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.profit-donut-area{grid-template-columns:1fr;gap:0;min-height:0}.profit-donut-visual{max-width:202px}.profit-donut-legend{grid-template-columns:1fr 1fr}}
+@media(max-width:1000px){.profit-charts-grid{grid-template-columns:minmax(0,1fr)}.profit-donut-area{grid-template-columns:minmax(140px,0.7fr) minmax(0,1fr);gap:12px}.profit-donut-legend{grid-template-columns:1fr}}
+@media(max-width:650px){
+ .reports-wrap .reports-actions{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+ .reports-wrap .reports-actions .month-select{min-width:0;width:100%}.reports-wrap .reports-actions .btn{padding:0 10px}
+ .reports-wrap .kpi-strip{gap:8px;margin-bottom:5px}.reports-wrap .kpi-card{min-width:0;min-height:91px;padding:10px;gap:7px;align-items:flex-start;flex-direction:column}
+ .reports-wrap .kpi-icon{width:27px;height:27px}.reports-wrap .kpi-icon svg{width:15px;height:15px}
+ .reports-wrap .kpi-label{font-size:10px}.reports-wrap .kpi-value{font-size:18px}
+ .reports-wrap .highlight-strip{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+ .reports-wrap .highlight-card{min-width:0;display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:10px 12px}.reports-wrap .highlight-rank{grid-column:1/-1;margin:0;font-size:10px}.reports-wrap .highlight-name{margin:0;font-size:13px}.reports-wrap .highlight-profit{font-size:16px}.reports-wrap .highlight-sub{grid-column:1/-1;margin:0}
+ .profit-chart-card{padding:14px}.profit-panel-head{gap:7px;margin-bottom:13px}.profit-chart-card h3{font-size:14px}.profit-panel-head p{font-size:10.5px}.profit-chart-select{max-width:108px;font-size:13px!important;padding:7px}
+ .profit-trend-axis{height:147px;min-width:24px;font-size:9px}.profit-trend-plot{height:143px;gap:3px;padding:0 1px}.profit-trend-bars{gap:2px}.profit-trend-month{padding:3px 1px 0}.profit-month-label{font-size:9px}
+ .profit-trend-bars.long .profit-month-label{writing-mode:vertical-rl;transform:rotate(180deg);height:40px;padding:0}
+ .profit-trend-bars.long .profit-trend-plot{gap:2px;padding:0}.profit-trend-bars.long .profit-prism.vertical::after{width:1px;right:-1px}.profit-trend-bars.long .profit-prism.vertical::before{right:-1px}
+ .profit-month-details{padding:9px;gap:8px 11px}.profit-month-details>strong{width:100%}.profit-month-details>span{gap:4px}.profit-month-details b{font-size:11px}
+ .profit-donut-area{grid-template-columns:minmax(115px,0.8fr) minmax(0,1fr);gap:6px;min-height:0}.profit-donut-visual{max-width:200px}.profit-donut-center strong{font-size:21px}.profit-donut-center small{font-size:9px}.profit-donut-center span{font-size:9px}
+ .profit-donut-legend button{padding:4px 2px;gap:5px;grid-template-columns:8px minmax(0,1fr) auto}.profit-donut-legend button span{font-size:10.5px}.profit-donut-legend button small{font-size:9px}.profit-donut-legend button b{font-size:10px}
+ .profit-product-summary b{font-size:13px}.profit-count{font-size:10px;padding:5px 6px}
+ .profit-scope{gap:5px 12px;padding:10px 0 12px;font-size:10.5px}
+}
+@media(max-width:350px){.profit-donut-area{grid-template-columns:minmax(0,1fr)}.profit-donut-visual{max-width:174px}.profit-donut-center strong{font-size:23px}.profit-donut-legend{grid-template-columns:1fr 1fr}.profit-trend-bars{gap:1px}.profit-trend-plot{gap:2px}.profit-panel-head p{font-size:10px}.reports-wrap .kpi-value{font-size:16px}}
+
+/* Full-width period control on compact phones. */
+@media(max-width:360px){.reports-wrap .reports-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.reports-wrap .reports-actions .month-select{grid-column:1/-1;width:100%}.reports-wrap .reports-actions .btn{justify-content:center;width:100%}}
